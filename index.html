@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pencairan Saldo Give Away</title>
+    <style>
+        :root {
+            --primary-blue: #00529c;
+            --bank-gold: #c5a059;
+            --bg-gray: #f4f7f6;
+        }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; background-color: var(--bg-gray); margin: 0; display: flex; justify-content: center; min-height: 100vh; }
+        .app-container { width: 100%; max-width: 450px; background: white; box-shadow: 0 4px 20px rgba(0,0,0,0.1); min-height: 100vh; display: flex; flex-direction: column; }
+        .header { background: var(--primary-blue); color: white; padding: 25px; text-align: center; font-weight: bold; font-size: 20px; }
+        .content { padding: 25px; flex: 1; }
+        .card { border: 1px solid #ddd; border-radius: 12px; padding: 20px; margin-bottom: 20px; text-align: center; }
+        .saldo-text { font-size: 32px; font-weight: 800; color: var(--primary-blue); margin: 10px 0; }
+        .btn { display: block; width: 100%; padding: 15px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 16px; margin-bottom: 10px; transition: 0.3s; }
+        .btn-blue { background: var(--primary-blue); color: white; }
+        .btn-gold { background: var(--bank-gold); color: white; }
+        .input-group { margin-bottom: 15px; text-align: left; }
+        label { display: block; margin-bottom: 5px; font-size: 14px; color: #666; }
+        input, select { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        .hidden { display: none; }
+        .loader { border: 5px solid #f3f3f3; border-top: 5px solid var(--primary-blue); border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .warning { color: #d9534f; background: #fdf7f7; border: 1px solid #eed3d7; padding: 15px; border-radius: 8px; line-height: 1.5; }
+        .bank-details { background: #f8f9fa; border: 2px dashed var(--primary-blue); padding: 15px; border-radius: 8px; margin: 15px 0; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">GIVE AWAY CENTER</div>
+
+    <div class="content">
+        <!-- STEP 1: LOGIN & AWAL -->
+        <div id="step-1">
+            <div class="card">
+                <p>Saldo Give Away Anda:</p>
+                <div class="saldo-text">Rp 50.000.000</div>
+            </div>
+            <button class="btn btn-blue" onclick="showStep(2)">LOGIN</button>
+        </div>
+
+        <!-- STEP 2: PILIH BANK -->
+        <div id="step-2" class="hidden">
+            <h3>Masuk Bank / E-Wallet</h3>
+            <div class="input-group">
+                <label>Pilih Tujuan:</label>
+                <select id="bank-tujuan">
+                    <option>BRI</option>
+                    <option>BCA</option>
+                    <option>BNI</option>
+                    <option>MANDIRI</option>
+                    <option>DANA</option>
+                    <option>OVO</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Nomor Rekening:</label>
+                <input type="text" id="norek" placeholder="Contoh: 12345678">
+            </div>
+            <div class="input-group">
+                <label>Nama Rekening:</label>
+                <input type="text" id="namarek" placeholder="Nama Lengkap">
+            </div>
+            <button class="btn btn-blue" onclick="processData()">LANJUT</button>
+        </div>
+
+        <!-- STEP 3: LABEL SALDO BARU -->
+        <div id="step-3" class="hidden">
+            <div class="card">
+                <p><strong>Nama:</strong> <span id="display-nama"></span></p>
+                <p><strong>Saldo:</strong></p>
+                <div class="saldo-text">Rp 50.350.000</div>
+            </div>
+            <button class="btn btn-gold" onclick="loading(4)">TARIK SEKARANG</button>
+        </div>
+
+        <!-- STEP 4: PENARIKAN DIPROSES -->
+        <div id="step-4" class="hidden" style="text-align: center;">
+            <p>Penarikan Sedang Diproses...</p>
+            <button class="btn btn-blue" onclick="loading(5)">LANJUT</button>
+        </div>
+
+        <!-- STEP 5: LOADING -->
+        <div id="step-5" class="hidden" style="text-align: center;">
+            <div class="loader"></div>
+            <p>Menghubungkan ke Server Bank...</p>
+        </div>
+
+        <!-- STEP 6: PENARIKAN GAGAL -->
+        <div id="step-6" class="hidden">
+            <div class="warning">
+                <h3>Penarikan Gagal !!</h3>
+                <p>Penarikan yang Anda lakukan tidak dapat diproses sebelum Dana Administrasi diselesaikan. Silakan Anda selesaikan ke nomor rekening yang akan dikirimkan selanjutnya.</p>
+            </div>
+            <button class="btn btn-blue" style="margin-top:20px;" onclick="loading(7)">Lakukan Pembayaran Admin</button>
+        </div>
+
+        <!-- STEP 7: REKENING BENDAHARA -->
+        <div id="step-7" class="hidden">
+            <h3>Rekening Pembayaran Admin</h3>
+            <div class="bank-details">
+                <p><strong>Bank:</strong> BRI</p>
+                <p><strong>No Rek:</strong> 109101006469531</p>
+                <p><strong>A/N:</strong> ISWANTO</p>
+                <p><strong>Kode Bank:</strong> 002</p>
+            </div>
+            <button class="btn btn-blue" onclick="showStep(8)">Selesaikan Pembayaran</button>
+        </div>
+
+        <!-- STEP 8: UPLOAD BUKTI -->
+        <div id="step-8" class="hidden">
+            <h3>Kirim Bukti Transfer</h3>
+            <div class="input-group">
+                <label>Pilih File/Foto:</label>
+                <input type="file" id="bukti-file">
+            </div>
+            <button class="btn btn-blue" onclick="finish()">KIRIM BUKTI</button>
+        </div>
+
+        <!-- STEP 9: BERHASIL -->
+        <div id="step-9" class="hidden" style="text-align: center;">
+            <div style="font-size: 50px; color: #28a745;">✔</div>
+            <h3>Pembayaran Berhasil!</h3>
+            <p>Silakan ditunggu proses selanjutnya. Tim kami akan melakukan verifikasi data Anda.</p>
+            <p><strong>Terima kasih</strong></p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showStep(step) {
+        // Sembunyikan semua step
+        for (let i = 1; i <= 9; i++) {
+            let el = document.getElementById('step-' + i);
+            if (el) el.classList.add('hidden');
+        }
+        // Tampilkan step yang diminta
+        document.getElementById('step-' + step).classList.remove('hidden');
+    }
+
+    function processData() {
+        const nama = document.getElementById('namarek').value;
+        if (!nama) return alert('Masukan Nama Rekening!');
+        document.getElementById('display-nama').innerText = nama;
+        showStep(3);
+    }
+
+    function loading(targetStep) {
+        showStep(5); // Tampilkan loader
+        setTimeout(() => {
+            if (targetStep === 5) {
+                showStep(6); // Jika setelah penarikan diproses, pindah ke gagal
+            } else {
+                showStep(targetStep);
+            }
+        }, 2000); // Simulasi waktu tunggu 2 detik
+    }
+
+    function finish() {
+        const file = document.getElementById('bukti-file').value;
+        if (!file) return alert('Mohon pilih file bukti transfer!');
+        showStep(9);
+    }
+</script>
+
+</body>
+</html>
